@@ -28,7 +28,7 @@ namespace Waygate
 
         public static void Open(WaygateInfo source, List<WaygateInfo> destinations)
         {
-            if (Minimap.instance == null || destinations.Count == 0)
+            if (Minimap.instance == null || !destinations.Any())
             {
                 return;
             }

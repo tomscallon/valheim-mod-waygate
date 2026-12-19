@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using BepInEx;
 using BepInEx.Logging;
@@ -74,7 +75,7 @@ namespace Waygate
 
             var config = new PieceConfig
             {
-                Name = "Waygate",
+                Name = PluginName,
                 Description =
                     "Step through and choose any other Waygate on the map. " +
                     "Each Waygate needs a unique name.",
@@ -112,12 +113,11 @@ namespace Waygate
         /// </summary>
         private static void StripVanillaPortalBehaviour(GameObject prefab)
         {
-            prefab.GetComponentsInChildren<TeleportWorld>(true)
-                .ToList().ForEach(DestroyImmediate);
+            Children<TeleportWorld>(prefab).ForEach(DestroyImmediate);
 
-            TeleportWorldTrigger[] triggers =
-                prefab.GetComponentsInChildren<TeleportWorldTrigger>(true);
-            triggers.ToList().ForEach(trigger =>
+            List<TeleportWorldTrigger> triggers =
+                Children<TeleportWorldTrigger>(prefab);
+            triggers.ForEach(trigger =>
             {
                 GameObject triggerObject = trigger.gameObject;
                 DestroyImmediate(trigger);
@@ -142,21 +142,23 @@ namespace Waygate
 
         private static void TintPurple(GameObject prefab)
         {
-            prefab.GetComponentsInChildren<ParticleSystem>(true)
-                .ToList().ForEach(ps =>
+            Children<ParticleSystem>(prefab).ForEach(ps =>
                 {
                     ParticleSystem.MainModule main = ps.main;
                     main.startColor =
                         new ParticleSystem.MinMaxGradient(GateColor);
                 });
 
-            prefab.GetComponentsInChildren<Light>(true)
-                .ToList().ForEach(light => light.color = GateColor);
+            Children<Light>(prefab)
+                .ForEach(light => light.color = GateColor);
 
-            prefab.GetComponentsInChildren<Renderer>(true).ToList()
+            Children<Renderer>(prefab)
                 .ForEach(renderer => renderer.sharedMaterials =
                     renderer.sharedMaterials.Select(Retint).ToArray());
         }
+        private static List<T> Children<T>(GameObject prefab) =>
+            prefab.GetComponentsInChildren<T>(true).ToList();
+
         /// <summary>
         /// Purple clone of an emissive material (the swirl/runes);
         /// non-emissive materials (the wooden frame) pass through.

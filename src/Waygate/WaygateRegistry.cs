@@ -154,15 +154,7 @@ namespace Waygate
 
             var pkg = new ZPackage();
             pkg.Write(all.Count);
-            foreach (WaygateInfo info in all)
-            {
-                pkg.Write(info.Id);
-                pkg.Write(info.Name ?? string.Empty);
-                pkg.Write(info.X);
-                pkg.Write(info.Y);
-                pkg.Write(info.Z);
-                pkg.Write(info.RotY);
-            }
+            all.ForEach(info => WriteInfo(pkg, info));
             ZRoutedRpc.instance.InvokeRoutedRPC(sender, RpcList, pkg);
         }
 
@@ -218,15 +210,7 @@ namespace Waygate
             // Reads must stay in wire order; Select+ToList enumerates
             // sequentially, so this is safe.
             List<WaygateInfo> all = Enumerable.Range(0, pkg.ReadInt())
-                .Select(_ => new WaygateInfo
-                {
-                    Id = pkg.ReadString(),
-                    Name = pkg.ReadString(),
-                    X = pkg.ReadSingle(),
-                    Y = pkg.ReadSingle(),
-                    Z = pkg.ReadSingle(),
-                    RotY = pkg.ReadSingle(),
-                })
+                .Select(_ => ReadInfo(pkg))
                 .ToList();
             ReplaceCache(all);
             TakePending(ref _pendingListCallback)?.Invoke(all);
@@ -299,6 +283,28 @@ namespace Waygate
                 null);
             force?.Invoke(ZDOMan.instance, new object[] { zdo.m_uid });
         }
+
+        // Wire format for one WaygateInfo; WriteInfo/ReadInfo must stay
+        // mirror images. Reads/writes are sequential and order matters.
+        private static void WriteInfo(ZPackage pkg, WaygateInfo info)
+        {
+            pkg.Write(info.Id);
+            pkg.Write(info.Name ?? string.Empty);
+            pkg.Write(info.X);
+            pkg.Write(info.Y);
+            pkg.Write(info.Z);
+            pkg.Write(info.RotY);
+        }
+
+        private static WaygateInfo ReadInfo(ZPackage pkg) => new WaygateInfo
+        {
+            Id = pkg.ReadString(),
+            Name = pkg.ReadString(),
+            X = pkg.ReadSingle(),
+            Y = pkg.ReadSingle(),
+            Z = pkg.ReadSingle(),
+            RotY = pkg.ReadSingle(),
+        };
 
         private static void ReplaceCache(List<WaygateInfo> all)
         {

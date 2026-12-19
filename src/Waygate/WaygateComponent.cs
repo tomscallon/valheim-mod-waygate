@@ -97,7 +97,7 @@ namespace Waygate
 
         public string GetHoverName()
         {
-            return "Waygate";
+            return WaygatePlugin.PluginName;
         }
 
         public float GetHoverOffset()
@@ -108,9 +108,9 @@ namespace Waygate
         public string GetHoverText()
         {
             string name = GateName;
-            string title = string.IsNullOrEmpty(name)
-                ? "Waygate (unnamed)"
-                : "Waygate: " + name;
+            string title = string.IsNullOrWhiteSpace(name)
+                ? WaygatePlugin.PluginName + " (unnamed)"
+                : WaygatePlugin.PluginName + ": " + name;
             return title +
                    "\n[<color=yellow><b>E</b></color>] Rename";
         }
@@ -187,7 +187,8 @@ namespace Waygate
             {
                 return;
             }
-            if (string.IsNullOrEmpty(GateName))
+            WaygateInfo source = SelfInfo;
+            if (!source.IsNamed)
             {
                 return; // inert, like an unpaired vanilla portal
             }
@@ -205,7 +206,6 @@ namespace Waygate
                 return;
             }
 
-            WaygateInfo source = SelfInfo;
             WaygateRegistry.RequestAll(all =>
             {
                 List<WaygateInfo> destinations =
@@ -228,21 +228,15 @@ namespace Waygate
     {
         private WaygateComponent _gate;
 
-        private void Awake()
-        {
-            _gate = GetComponentInParent<WaygateComponent>();
-        }
+        private WaygateComponent Gate =>
+            _gate ??= GetComponentInParent<WaygateComponent>();
 
         private void OnTriggerEnter(Collider other)
         {
-            if (_gate == null)
-            {
-                _gate = GetComponentInParent<WaygateComponent>();
-            }
             Player player = other.GetComponentInParent<Player>();
-            if (_gate != null && player != null)
+            if (Gate != null && player != null)
             {
-                _gate.OnPlayerEnter(player);
+                Gate.OnPlayerEnter(player);
             }
         }
     }
