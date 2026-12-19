@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9</LangVersion>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Core logic only: no Unity / game references needed. -->
+    <Compile Include="..\..\src\Waygate\WaygateCore.cs" Link="WaygateCore.cs" />
+  </ItemGroup>
+</Project>

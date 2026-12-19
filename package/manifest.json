@@ -1,0 +1,10 @@
+{
+  "dependencies": [
+    "denikson-BepInExPack_Valheim-5.4.2351",
+    "ValheimModding-Jotunn-2.30.2"
+  ],
+  "description": "One expensive portal per hub: name it, step in, pick any other Waygate on the map. Vanilla portals unchanged.",
+  "name": "Waygate",
+  "version_number": "0.1.0",
+  "website_url": "https://github.com/tomscallon/valheim-mod-waygate"
+}

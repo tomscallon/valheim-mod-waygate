@@ -1,0 +1,98 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>9</LangVersion>
+    <RootNamespace>Waygate</RootNamespace>
+    <AssemblyName>Waygate</AssemblyName>
+
+    <!-- Game install (for assembly_valheim / UnityEngine references).
+         Override with VALHEIM_INSTALL if Steam library is elsewhere. -->
+    <VALHEIM_INSTALL Condition="'$(VALHEIM_INSTALL)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Valheim</VALHEIM_INSTALL>
+    <VALHEIM_MANAGED>$(VALHEIM_INSTALL)\valheim_Data\Managed</VALHEIM_MANAGED>
+
+    <!-- r2modman profile: BepInEx + Jotunn live in the profile, not the
+         game folder. Override with R2_PROFILE (full path) or build via
+         build.ps1, which auto-detects the profile containing Jotunn. -->
+    <R2_PROFILE Condition="'$(R2_PROFILE)' == ''">$(APPDATA)\r2modmanPlus-local\Valheim\profiles\Default</R2_PROFILE>
+    <BEPINEX_CORE>$(R2_PROFILE)\BepInEx\core</BEPINEX_CORE>
+    <JOTUNN_DLL Condition="'$(JOTUNN_DLL)' == ''">$(R2_PROFILE)\BepInEx\plugins\ValheimModding-Jotunn\Jotunn.dll</JOTUNN_DLL>
+    <DEPLOY_DIR>$(R2_PROFILE)\BepInEx\plugins\Waygate</DEPLOY_DIR>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- net48 reference assemblies via NuGet: plain .NET SDK is enough,
+         no Visual Studio targeting pack needed (also enables Linux CI). -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies"
+                      Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="BepInEx">
+      <HintPath>$(BEPINEX_CORE)\BepInEx.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(BEPINEX_CORE)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Jotunn">
+      <HintPath>$(JOTUNN_DLL)</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="assembly_valheim">
+      <HintPath>$(VALHEIM_MANAGED)\assembly_valheim.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="assembly_utils">
+      <HintPath>$(VALHEIM_MANAGED)\assembly_utils.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(VALHEIM_MANAGED)\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(VALHEIM_MANAGED)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>$(VALHEIM_MANAGED)\UnityEngine.PhysicsModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.ParticleSystemModule">
+      <HintPath>$(VALHEIM_MANAGED)\UnityEngine.ParticleSystemModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.AssetBundleModule">
+      <HintPath>$(VALHEIM_MANAGED)\UnityEngine.AssetBundleModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Splatform">
+      <HintPath>$(VALHEIM_MANAGED)\Splatform.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.IMGUIModule">
+      <HintPath>$(VALHEIM_MANAGED)\UnityEngine.IMGUIModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="CheckPaths" BeforeTargets="Build">
+    <Error Condition="!Exists('$(VALHEIM_MANAGED)\assembly_valheim.dll')"
+           Text="assembly_valheim.dll not found under VALHEIM_INSTALL='$(VALHEIM_INSTALL)'. Set VALHEIM_INSTALL to your Valheim folder." />
+    <Error Condition="!Exists('$(BEPINEX_CORE)\BepInEx.dll')"
+           Text="BepInEx.dll not found in r2modman profile '$(R2_PROFILE)'. Install BepInExPack in that profile, or set R2_PROFILE to the profile folder (r2modman: Settings > Browse profile folder). Easiest: build with build.ps1, which auto-detects the profile." />
+    <Error Condition="!Exists('$(JOTUNN_DLL)')"
+           Text="Jotunn.dll not found at '$(JOTUNN_DLL)'. Install Jotunn in your r2modman profile, or set JOTUNN_DLL explicitly." />
+  </Target>
+
+  <!-- Deploy into the r2modman profile. On by default;
+       disable with -p:Deploy=false -->
+  <Target Name="Deploy" AfterTargets="Build" Condition="'$(Deploy)' != 'false'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(DEPLOY_DIR)" />
+    <Message Importance="high" Text="Deployed Waygate.dll to $(DEPLOY_DIR)" />
+  </Target>
+
+</Project>
