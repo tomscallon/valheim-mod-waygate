@@ -61,7 +61,7 @@ namespace Waygate
                 return;
             }
 
-            GameObject prefab = PrefabManager.Instance.CreateClonedPrefab(
+            var prefab = PrefabManager.Instance.CreateClonedPrefab(
                 WaygateRegistry.PrefabName, "portal_wood");
             if (prefab == null)
             {
@@ -115,11 +115,11 @@ namespace Waygate
         {
             Children<TeleportWorld>(prefab).ForEach(DestroyImmediate);
 
-            List<TeleportWorldTrigger> triggers =
+            var triggers =
                 Children<TeleportWorldTrigger>(prefab);
             triggers.ForEach(trigger =>
             {
-                GameObject triggerObject = trigger.gameObject;
+                var triggerObject = trigger.gameObject;
                 DestroyImmediate(trigger);
                 triggerObject.AddComponent<WaygateTrigger>();
             });
@@ -130,7 +130,7 @@ namespace Waygate
                 var triggerObject = new GameObject("WaygateTrigger");
                 triggerObject.transform.SetParent(prefab.transform, false);
                 triggerObject.transform.localPosition = new Vector3(0f, 1.3f, 0f);
-                BoxCollider collider = triggerObject.AddComponent<BoxCollider>();
+                var collider = triggerObject.AddComponent<BoxCollider>();
                 collider.isTrigger = true;
                 collider.size = new Vector3(1.8f, 2.6f, 0.8f);
                 triggerObject.AddComponent<WaygateTrigger>();
@@ -144,7 +144,7 @@ namespace Waygate
         {
             Children<ParticleSystem>(prefab).ForEach(ps =>
                 {
-                    ParticleSystem.MainModule main = ps.main;
+                    var main = ps.main;
                     main.startColor =
                         new ParticleSystem.MinMaxGradient(GateColor);
                 });

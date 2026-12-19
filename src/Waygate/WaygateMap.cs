@@ -50,7 +50,7 @@ namespace Waygate
             // ShowPointOnMap opens the large map; temporarily clear the
             // no-map flag so waygates still work in nomap worlds, matching
             // how other portal-map mods handle it.
-            bool noMap = Game.m_noMap;
+            var noMap = Game.m_noMap;
             Game.m_noMap = false;
             Minimap.instance.ShowPointOnMap(source.Position);
             Game.m_noMap = noMap;
@@ -74,7 +74,7 @@ namespace Waygate
             }
 
             const float width = 280f;
-            float height = 64f + _destinations.Count * 34f;
+            var height = 64f + _destinations.Count * 34f;
             var rect = new Rect(
                 (Screen.width - width) / 2f,
                 Screen.height * 0.18f,
@@ -83,9 +83,9 @@ namespace Waygate
 
             GUILayout.BeginArea(rect, GUI.skin.box);
             GUILayout.Label("Travel to…");
-            foreach (WaygateInfo dest in _destinations)
+            foreach (var dest in _destinations)
             {
-                double distance = dest.DistanceTo(_source);
+                var distance = dest.DistanceTo(_source);
                 if (GUILayout.Button(
                         dest.Name + "  (" + distance.ToString("0") + "m)"))
                 {
@@ -102,15 +102,15 @@ namespace Waygate
 
         private static void Travel(WaygateInfo dest)
         {
-            Player player = Player.m_localPlayer;
+            var player = Player.m_localPlayer;
             CloseAndShrinkMap();
             if (player == null)
             {
                 return;
             }
 
-            Quaternion rot = Quaternion.Euler(0f, dest.RotY, 0f);
-            Vector3 pos = dest.Position
+            var rot = Quaternion.Euler(0f, dest.RotY, 0f);
+            var pos = dest.Position
                           + rot * Vector3.forward * 2f
                           + Vector3.up * 0.5f;
 

@@ -25,9 +25,9 @@ namespace Waygate
 
         public double DistanceTo(WaygateInfo other)
         {
-            double dx = X - other.X;
-            double dy = Y - other.Y;
-            double dz = Z - other.Z;
+            var dx = X - other.X;
+            var dy = Y - other.Y;
+            var dz = Z - other.Z;
             return Math.Sqrt(dx * dx + dy * dy + dz * dz);
         }
     }
@@ -44,10 +44,10 @@ namespace Waygate
                 return string.Empty;
             }
 
-            string[] parts = name.Trim().Split(
+            var parts = name.Trim().Split(
                 new[] { ' ', '\t', '\r', '\n' },
                 StringSplitOptions.RemoveEmptyEntries);
-            string joined = string.Join(" ", parts);
+            var joined = string.Join(" ", parts);
             if (joined.Length > MaxNameLength)
             {
                 joined = joined.Substring(0, MaxNameLength).TrimEnd();
@@ -63,7 +63,7 @@ namespace Waygate
         public static bool IsDuplicate(
             IEnumerable<WaygateInfo> all, string candidate, string selfId)
         {
-            string normalized = Normalize(candidate);
+            var normalized = Normalize(candidate);
             return normalized.Length > 0 && 
                 all.Any(info => info.Id != selfId && string.Equals(
                     Normalize(info.Name),

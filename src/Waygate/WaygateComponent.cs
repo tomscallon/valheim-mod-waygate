@@ -67,7 +67,7 @@ namespace Waygate
             _nextActiveCheck = Time.time + 2f;
 
             WaygateRegistry.RefreshCache();
-            bool active = WaygateDestinations.IsActive(
+            var active = WaygateDestinations.IsActive(
                 WaygateRegistry.Cached, SelfInfo);
             if (active != _activeVisual)
             {
@@ -107,8 +107,8 @@ namespace Waygate
 
         public string GetHoverText()
         {
-            string name = GateName;
-            string title = string.IsNullOrWhiteSpace(name)
+            var name = GateName;
+            var title = string.IsNullOrWhiteSpace(name)
                 ? WaygatePlugin.PluginName + " (unnamed)"
                 : WaygatePlugin.PluginName + ": " + name;
             return title +
@@ -150,10 +150,10 @@ namespace Waygate
                 return;
             }
 
-            ZDOID id = ValidZdo.m_uid;
+            var id = ValidZdo.m_uid;
             WaygateRegistry.RequestRename(id, text, error =>
             {
-                Player player = Player.m_localPlayer;
+                var player = Player.m_localPlayer;
                 if (player == null)
                 {
                     return;
@@ -164,7 +164,7 @@ namespace Waygate
                 }
                 else
                 {
-                    string name = WaygateNames.Normalize(text);
+                    var name = WaygateNames.Normalize(text);
                     player.Message(
                         MessageHud.MessageType.TopLeft,
                         string.IsNullOrEmpty(name)
@@ -187,7 +187,7 @@ namespace Waygate
             {
                 return;
             }
-            WaygateInfo source = SelfInfo;
+            var source = SelfInfo;
             if (!source.IsNamed)
             {
                 return; // inert, like an unpaired vanilla portal
@@ -208,7 +208,7 @@ namespace Waygate
 
             WaygateRegistry.RequestAll(all =>
             {
-                List<WaygateInfo> destinations =
+                var destinations =
                     WaygateDestinations.For(all, source);
                 if (!destinations.Any())
                 {
@@ -233,7 +233,7 @@ namespace Waygate
 
         private void OnTriggerEnter(Collider other)
         {
-            Player player = other.GetComponentInParent<Player>();
+            var player = other.GetComponentInParent<Player>();
             if (Gate != null && player != null)
             {
                 Gate.OnPlayerEnter(player);

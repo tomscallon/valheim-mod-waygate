@@ -50,7 +50,7 @@ internal static class Program
             "fresh name allowed");
 
         // Destinations
-        List<WaygateInfo> dests = WaygateDestinations.For(all, home);
+        var dests = WaygateDestinations.For(all, home);
         Check(dests.Count == 2, "unnamed and self excluded");
         Check(dests[0].Name == "Swamp" && dests[1].Name == "Plains Farm",
             "destinations sorted nearest first");

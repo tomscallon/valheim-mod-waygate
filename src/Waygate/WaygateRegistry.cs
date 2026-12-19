@@ -95,7 +95,7 @@ namespace Waygate
         {
             if (HasLocalAuthority)
             {
-                List<WaygateInfo> all = CollectFromZdoMan();
+                var all = CollectFromZdoMan();
                 ReplaceCache(all);
                 callback(all);
                 return;
@@ -121,11 +121,11 @@ namespace Waygate
         public static void RequestRename(
             ZDOID id, string newName, Action<string> onResult)
         {
-            string normalized = WaygateNames.Normalize(newName);
+            var normalized = WaygateNames.Normalize(newName);
 
             if (HasLocalAuthority)
             {
-                string error = ApplyRename(id, normalized);
+                var error = ApplyRename(id, normalized);
                 onResult(error);
                 return;
             }
@@ -149,7 +149,7 @@ namespace Waygate
                 return;
             }
 
-            List<WaygateInfo> all = CollectFromZdoMan();
+            var all = CollectFromZdoMan();
             ReplaceCache(all);
 
             var pkg = new ZPackage();
@@ -167,8 +167,8 @@ namespace Waygate
 
             long userId = pkg.ReadLong();
             uint id = pkg.ReadUInt();
-            string newName = pkg.ReadString();
-            string error = ApplyRename(new ZDOID(userId, id), newName);
+            var newName = pkg.ReadString();
+            var error = ApplyRename(new ZDOID(userId, id), newName);
             ZRoutedRpc.instance.InvokeRoutedRPC(
                 sender, RpcRenameResult, error ?? string.Empty);
         }
@@ -176,15 +176,15 @@ namespace Waygate
         /// <summary>Returns null on success, error message otherwise.</summary>
         private static string ApplyRename(ZDOID id, string newName)
         {
-            List<WaygateInfo> all = CollectFromZdoMan();
-            string selfId = IdToString(id);
+            var all = CollectFromZdoMan();
+            var selfId = IdToString(id);
 
             if (WaygateNames.IsDuplicate(all, newName, selfId))
             {
                 return "A Waygate named \"" + newName + "\" already exists.";
             }
 
-            ZDO zdo = ZDOMan.instance != null
+            var zdo = ZDOMan.instance != null
                 ? ZDOMan.instance.GetZDO(id)
                 : null;
             if (zdo == null)
@@ -209,7 +209,7 @@ namespace Waygate
 
             // Reads must stay in wire order; Select+ToList enumerates
             // sequentially, so this is safe.
-            List<WaygateInfo> all = Enumerable.Range(0, pkg.ReadInt())
+            var all = Enumerable.Range(0, pkg.ReadInt())
                 .Select(_ => ReadInfo(pkg))
                 .ToList();
             ReplaceCache(all);
