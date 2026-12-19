@@ -38,16 +38,13 @@ namespace Waygate
         {
             get
             {
-                Vector3 pos = transform.position;
                 return new WaygateInfo
                 {
                     Id = ValidZdo != null
                         ? WaygateRegistry.IdToString(ValidZdo.m_uid)
                         : string.Empty,
                     Name = GateName,
-                    X = pos.x,
-                    Y = pos.y,
-                    Z = pos.z,
+                    Position = transform.position,
                     RotY = transform.rotation.eulerAngles.y,
                 };
             }

@@ -40,7 +40,7 @@ namespace Waygate
 
             Pins.AddRange(destinations
                 .Select(dest => Minimap.instance.AddPin(
-                    Pos(dest),
+                    dest.Position,
                     Minimap.PinType.Icon3,
                     dest.Name,
                     false,  // save: never persist these pins
@@ -52,7 +52,7 @@ namespace Waygate
             // how other portal-map mods handle it.
             bool noMap = Game.m_noMap;
             Game.m_noMap = false;
-            Minimap.instance.ShowPointOnMap(Pos(source));
+            Minimap.instance.ShowPointOnMap(source.Position);
             Game.m_noMap = noMap;
         }
 
@@ -64,9 +64,6 @@ namespace Waygate
                 Close();
             }
         }
-
-        private static Vector3 Pos(WaygateInfo info) =>
-            new Vector3(info.X, info.Y, info.Z);
 
         /// <summary>IMGUI destination list; call from plugin OnGUI.</summary>
         public static void DrawGui()
@@ -113,7 +110,7 @@ namespace Waygate
             }
 
             Quaternion rot = Quaternion.Euler(0f, dest.RotY, 0f);
-            Vector3 pos = Pos(dest)
+            Vector3 pos = dest.Position
                           + rot * Vector3.forward * 2f
                           + Vector3.up * 0.5f;
 

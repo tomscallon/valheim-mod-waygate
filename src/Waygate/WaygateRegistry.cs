@@ -262,18 +262,12 @@ namespace Waygate
             }
 
             return EnumerateZdos(PrefabName.GetStableHashCode())
-                .Select(zdo =>
+                .Select(zdo => new WaygateInfo
                 {
-                    Vector3 pos = zdo.GetPosition();
-                    return new WaygateInfo
-                    {
-                        Id = IdToString(zdo.m_uid),
-                        Name = zdo.GetString(NameZdoKey, string.Empty),
-                        X = pos.x,
-                        Y = pos.y,
-                        Z = pos.z,
-                        RotY = zdo.GetRotation().eulerAngles.y,
-                    };
+                    Id = IdToString(zdo.m_uid),
+                    Name = zdo.GetString(NameZdoKey, string.Empty),
+                    Position = zdo.GetPosition(),
+                    RotY = zdo.GetRotation().eulerAngles.y,
                 })
                 .ToList();
         }

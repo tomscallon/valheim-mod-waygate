@@ -9,7 +9,7 @@ namespace Waygate
     /// Kept dependency-free so it can be unit tested outside the game
     /// (see tests/Waygate.Tests).
     /// </summary>
-    public struct WaygateInfo
+    public partial struct WaygateInfo
     {
         public string Id;       // stable id, e.g. ZDOID rendered as "userId:id"
         public string Name;     // may be empty (unnamed => inert)
