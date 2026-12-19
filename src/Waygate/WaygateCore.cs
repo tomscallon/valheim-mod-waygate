@@ -63,25 +63,11 @@ namespace Waygate
             IEnumerable<WaygateInfo> all, string candidate, string selfId)
         {
             string normalized = Normalize(candidate);
-            if (normalized.Length == 0)
-            {
-                return false;
-            }
-
-            foreach (WaygateInfo info in all)
-            {
-                if (info.Id == selfId)
-                {
-                    continue;
-                }
-                if (string.Equals(
-                        Normalize(info.Name), normalized,
-                        StringComparison.OrdinalIgnoreCase))
-                {
-                    return true;
-                }
-            }
-            return false;
+            return normalized.Length > 0 && 
+                all.Any(info => info.Id !== selfId && string.Equals(
+                    Normalize(info.Name),
+                    normalized,
+                    StringComparison.OrdinalIgnoreCase));
         }
     }
 
@@ -96,24 +82,14 @@ namespace Waygate
         public static List<WaygateInfo> For(
             IEnumerable<WaygateInfo> all, WaygateInfo source)
         {
-            var result = new List<WaygateInfo>();
             if (!source.IsNamed)
             {
-                return result;
+                return [];
             }
 
-            foreach (WaygateInfo info in all)
-            {
-                if (info.Id == source.Id || !info.IsNamed)
-                {
-                    continue;
-                }
-                result.Add(info);
-            }
-
-            result.Sort((a, b) =>
-                a.DistanceTo(source).CompareTo(b.DistanceTo(source)));
-            return result;
+            return all
+                .Where(info => info.Id != source.Id && info.IsNamed)
+                .OrderBy(info => info.DistanceTo(source));
         }
 
         /// <summary>True when entering this waygate should do anything.</summary>
