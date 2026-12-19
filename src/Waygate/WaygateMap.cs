@@ -20,7 +20,7 @@ namespace Waygate
     internal static class WaygateMap
     {
         private static readonly List<Minimap.PinData> Pins =
-            new List<Minimap.PinData>();
+            [];
         private static List<WaygateInfo> _destinations;
         private static WaygateInfo _source;
 

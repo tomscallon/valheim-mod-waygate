@@ -85,7 +85,7 @@ namespace Waygate
         {
             if (!source.IsNamed)
             {
-                return new List<WaygateInfo>();
+                return [];
             }
 
             return all

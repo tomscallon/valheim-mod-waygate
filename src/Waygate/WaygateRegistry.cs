@@ -29,7 +29,7 @@ namespace Waygate
         private const string RpcRenameRequest = "Waygate_RenameRequest";
         private const string RpcRenameResult = "Waygate_RenameResult";
 
-        private static readonly List<WaygateInfo> Cache = new List<WaygateInfo>();
+        private static readonly List<WaygateInfo> Cache = [];
         private static bool _rpcRegistered;
         private static Action<List<WaygateInfo>> _pendingListCallback;
         private static float _pendingListDeadline;
@@ -82,8 +82,7 @@ namespace Waygate
                 // Fall back to whatever we already know rather than hang.
                 WaygatePlugin.Log.LogWarning(
                     "Waygate list request timed out; using cached registry.");
-                TakePending(ref _pendingListCallback)(
-                    new List<WaygateInfo>(Cache));
+                TakePending(ref _pendingListCallback)([.. Cache]);
             }
         }
 
@@ -242,7 +241,7 @@ namespace Waygate
         {
             if (ZDOMan.instance == null)
             {
-                return new List<WaygateInfo>();
+                return [];
             }
 
             return EnumerateZdos(PrefabName.GetStableHashCode())

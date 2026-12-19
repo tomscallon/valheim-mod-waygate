@@ -3,7 +3,13 @@
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <TargetFramework>net48</TargetFramework>
-    <LangVersion>9</LangVersion>
+    <!-- Compiler-only: LangVersion 12 features that lower to plain IL
+         (collection expressions, var, LINQ) run fine on Unity's Mono
+         runtime targeting net48. Avoid features needing runtime support:
+         records/required members (polyfills), default interface methods,
+         inline arrays, Span collection expressions (System.Memory).
+         Building needs a C# 12 compiler: .NET SDK 8+ / VS 2022 17.8+. -->
+    <LangVersion>12</LangVersion>
     <RootNamespace>Waygate</RootNamespace>
     <AssemblyName>Waygate</AssemblyName>
 
