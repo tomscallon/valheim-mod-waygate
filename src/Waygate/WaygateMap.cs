@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Waygate
@@ -32,32 +33,26 @@ namespace Waygate
                 return;
             }
 
-            Close(cancelled: true); // clear any stale state
+            Close(); // clear any stale state
             _source = source;
             _destinations = destinations;
             IsOpen = true;
 
-            foreach (WaygateInfo dest in destinations)
-            {
-                Minimap.PinData pin = Minimap.instance.AddPin(
-                    new Vector3(dest.X, dest.Y, dest.Z),
+            Pins.AddRange(destinations
+                .Select(dest => Minimap.instance.AddPin(
+                    Pos(dest),
                     Minimap.PinType.Icon3,
                     dest.Name,
                     false,  // save: never persist these pins
-                    false); // isChecked
-                if (pin != null)
-                {
-                    Pins.Add(pin);
-                }
-            }
+                    false)) // isChecked
+                .Where(pin => pin != null));
 
             // ShowPointOnMap opens the large map; temporarily clear the
             // no-map flag so waygates still work in nomap worlds, matching
             // how other portal-map mods handle it.
             bool noMap = Game.m_noMap;
             Game.m_noMap = false;
-            Minimap.instance.ShowPointOnMap(
-                new Vector3(source.X, source.Y, source.Z));
+            Minimap.instance.ShowPointOnMap(Pos(source));
             Game.m_noMap = noMap;
         }
 
@@ -66,9 +61,12 @@ namespace Waygate
         {
             if (IsOpen && Minimap.instance != null && !Minimap.IsOpen())
             {
-                Close(cancelled: true);
+                Close();
             }
         }
+
+        private static Vector3 Pos(WaygateInfo info) =>
+            new Vector3(info.X, info.Y, info.Z);
 
         /// <summary>IMGUI destination list; call from plugin OnGUI.</summary>
         public static void DrawGui()
@@ -100,11 +98,7 @@ namespace Waygate
             }
             if (GUILayout.Button("Cancel"))
             {
-                Close(cancelled: true);
-                if (Minimap.instance != null)
-                {
-                    Minimap.instance.SetMapMode(Minimap.MapMode.Small);
-                }
+                CloseAndShrinkMap();
             }
             GUILayout.EndArea();
         }
@@ -112,19 +106,14 @@ namespace Waygate
         private static void Travel(WaygateInfo dest)
         {
             Player player = Player.m_localPlayer;
-            Close(cancelled: false);
+            CloseAndShrinkMap();
             if (player == null)
             {
                 return;
             }
 
-            if (Minimap.instance != null)
-            {
-                Minimap.instance.SetMapMode(Minimap.MapMode.Small);
-            }
-
             Quaternion rot = Quaternion.Euler(0f, dest.RotY, 0f);
-            Vector3 pos = new Vector3(dest.X, dest.Y, dest.Z)
+            Vector3 pos = Pos(dest)
                           + rot * Vector3.forward * 2f
                           + Vector3.up * 0.5f;
 
@@ -135,14 +124,17 @@ namespace Waygate
                 "Waygate travel: " + _source.Name + " -> " + dest.Name);
         }
 
-        private static void Close(bool cancelled)
+        private static void CloseAndShrinkMap()
+        {
+            Close();
+            Minimap.instance?.SetMapMode(Minimap.MapMode.Small);
+        }
+
+        private static void Close()
         {
             if (Minimap.instance != null)
             {
-                foreach (Minimap.PinData pin in Pins)
-                {
-                    Minimap.instance.RemovePin(pin);
-                }
+                Pins.ForEach(Minimap.instance.RemovePin);
             }
             Pins.Clear();
             _destinations = null;

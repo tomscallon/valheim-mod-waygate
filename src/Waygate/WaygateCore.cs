@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Waygate
 {
@@ -64,7 +65,7 @@ namespace Waygate
         {
             string normalized = Normalize(candidate);
             return normalized.Length > 0 && 
-                all.Any(info => info.Id !== selfId && string.Equals(
+                all.Any(info => info.Id != selfId && string.Equals(
                     Normalize(info.Name),
                     normalized,
                     StringComparison.OrdinalIgnoreCase));
@@ -84,19 +85,20 @@ namespace Waygate
         {
             if (!source.IsNamed)
             {
-                return [];
+                return new List<WaygateInfo>();
             }
 
             return all
                 .Where(info => info.Id != source.Id && info.IsNamed)
-                .OrderBy(info => info.DistanceTo(source));
+                .OrderBy(info => info.DistanceTo(source))
+                .ToList();
         }
 
         /// <summary>True when entering this waygate should do anything.</summary>
         public static bool IsActive(
             IEnumerable<WaygateInfo> all, WaygateInfo source)
         {
-            return For(all, source).Count > 0;
+            return For(all, source).Any();
         }
     }
 }

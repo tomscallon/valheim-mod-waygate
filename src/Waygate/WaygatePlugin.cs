@@ -1,3 +1,4 @@
+using System.Linq;
 using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -85,11 +86,15 @@ namespace Waygate
             // Waygate adds Plains materials; Black Metal can't travel
             // through vanilla portals, so seeding a remote hub still costs
             // a physical haul.
-            config.AddRequirement("FineWood", 20);
-            config.AddRequirement("GreydwarfEye", 10);
-            config.AddRequirement("SurtlingCore", 4);
-            config.AddRequirement("BlackMetal", 10);
-            config.AddRequirement("LinenThread", 10);
+            foreach ((string item, int amount) in new[]
+                     {
+                         ("FineWood", 20), ("GreydwarfEye", 10),
+                         ("SurtlingCore", 4), ("BlackMetal", 10),
+                         ("LinenThread", 10),
+                     })
+            {
+                config.AddRequirement(item, amount);
+            }
 
             PieceManager.Instance.AddPiece(
                 new CustomPiece(prefab, false, config));
@@ -107,23 +112,19 @@ namespace Waygate
         /// </summary>
         private static void StripVanillaPortalBehaviour(GameObject prefab)
         {
-            foreach (TeleportWorld tw in
-                     prefab.GetComponentsInChildren<TeleportWorld>(true))
-            {
-                DestroyImmediate(tw);
-            }
+            prefab.GetComponentsInChildren<TeleportWorld>(true)
+                .ToList().ForEach(DestroyImmediate);
 
-            bool triggerPlaced = false;
-            foreach (TeleportWorldTrigger trigger in
-                     prefab.GetComponentsInChildren<TeleportWorldTrigger>(true))
+            TeleportWorldTrigger[] triggers =
+                prefab.GetComponentsInChildren<TeleportWorldTrigger>(true);
+            triggers.ToList().ForEach(trigger =>
             {
                 GameObject triggerObject = trigger.gameObject;
                 DestroyImmediate(trigger);
                 triggerObject.AddComponent<WaygateTrigger>();
-                triggerPlaced = true;
-            }
+            });
 
-            if (!triggerPlaced)
+            if (!triggers.Any())
             {
                 // Fallback if the prefab layout changes: our own volume.
                 var triggerObject = new GameObject("WaygateTrigger");
@@ -141,48 +142,40 @@ namespace Waygate
 
         private static void TintPurple(GameObject prefab)
         {
-            foreach (ParticleSystem ps in
-                     prefab.GetComponentsInChildren<ParticleSystem>(true))
-            {
-                ParticleSystem.MainModule main = ps.main;
-                main.startColor =
-                    new ParticleSystem.MinMaxGradient(GateColor);
-            }
-
-            foreach (Light light in prefab.GetComponentsInChildren<Light>(true))
-            {
-                light.color = GateColor;
-            }
-
-            // Only retint emissive materials (the swirl/runes), not the
-            // wooden frame. Materials are cloned first so vanilla portals
-            // sharing them stay red.
-            foreach (Renderer renderer in
-                     prefab.GetComponentsInChildren<Renderer>(true))
-            {
-                Material[] materials = renderer.sharedMaterials;
-                for (int i = 0; i < materials.Length; i++)
+            prefab.GetComponentsInChildren<ParticleSystem>(true)
+                .ToList().ForEach(ps =>
                 {
-                    Material material = materials[i];
-                    if (material == null || !material.HasProperty("_EmissionColor"))
-                    {
-                        continue;
-                    }
-                    Color emission = material.GetColor("_EmissionColor");
-                    if (emission.maxColorComponent <= 0.01f)
-                    {
-                        continue;
-                    }
-                    var clone = new Material(material);
-                    clone.SetColor("_EmissionColor", GateColor * 2f);
-                    if (clone.HasProperty("_Color"))
-                    {
-                        clone.SetColor("_Color", GateColor);
-                    }
-                    materials[i] = clone;
-                }
-                renderer.sharedMaterials = materials;
+                    ParticleSystem.MainModule main = ps.main;
+                    main.startColor =
+                        new ParticleSystem.MinMaxGradient(GateColor);
+                });
+
+            prefab.GetComponentsInChildren<Light>(true)
+                .ToList().ForEach(light => light.color = GateColor);
+
+            prefab.GetComponentsInChildren<Renderer>(true).ToList()
+                .ForEach(renderer => renderer.sharedMaterials =
+                    renderer.sharedMaterials.Select(Retint).ToArray());
+        }
+        /// <summary>
+        /// Purple clone of an emissive material (the swirl/runes);
+        /// non-emissive materials (the wooden frame) pass through.
+        /// Cloned so vanilla portals sharing them stay red.
+        /// </summary>
+        private static Material Retint(Material material)
+        {
+            if (material == null || !material.HasProperty("_EmissionColor") ||
+                material.GetColor("_EmissionColor").maxColorComponent <= 0.01f)
+            {
+                return material;
             }
+            var clone = new Material(material);
+            clone.SetColor("_EmissionColor", GateColor * 2f);
+            if (clone.HasProperty("_Color"))
+            {
+                clone.SetColor("_Color", GateColor);
+            }
+            return clone;
         }
     }
 }

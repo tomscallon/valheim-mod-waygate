@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using UnityEngine;
 
@@ -38,9 +39,18 @@ namespace Waygate
             get { return Cache; }
         }
 
-        private static bool IsServer
+        private static bool IsServer =>
+            ZNet.instance != null && ZNet.instance.IsServer();
+
+        // Host / single player: local ZDOMan is complete, no RPC needed.
+        private static bool HasLocalAuthority =>
+            IsServer || ZNet.instance == null;
+
+        private static T TakePending<T>(ref T pending) where T : class
         {
-            get { return ZNet.instance != null && ZNet.instance.IsServer(); }
+            T taken = pending;
+            pending = null;
+            return taken;
         }
 
         /// <summary>Call from plugin Update; registers RPCs once per session.</summary>
@@ -72,9 +82,8 @@ namespace Waygate
                 // Fall back to whatever we already know rather than hang.
                 WaygatePlugin.Log.LogWarning(
                     "Waygate list request timed out; using cached registry.");
-                Action<List<WaygateInfo>> callback = _pendingListCallback;
-                _pendingListCallback = null;
-                callback(new List<WaygateInfo>(Cache));
+                TakePending(ref _pendingListCallback)(
+                    new List<WaygateInfo>(Cache));
             }
         }
 
@@ -84,7 +93,7 @@ namespace Waygate
         /// </summary>
         public static void RequestAll(Action<List<WaygateInfo>> callback)
         {
-            if (IsServer || ZNet.instance == null)
+            if (HasLocalAuthority)
             {
                 List<WaygateInfo> all = CollectFromZdoMan();
                 ReplaceCache(all);
@@ -114,7 +123,7 @@ namespace Waygate
         {
             string normalized = WaygateNames.Normalize(newName);
 
-            if (IsServer || ZNet.instance == null)
+            if (HasLocalAuthority)
             {
                 string error = ApplyRename(id, normalized);
                 onResult(error);
@@ -206,11 +215,10 @@ namespace Waygate
                 return;
             }
 
-            int count = pkg.ReadInt();
-            var all = new List<WaygateInfo>(count);
-            for (int i = 0; i < count; i++)
-            {
-                all.Add(new WaygateInfo
+            // Reads must stay in wire order; Select+ToList enumerates
+            // sequentially, so this is safe.
+            List<WaygateInfo> all = Enumerable.Range(0, pkg.ReadInt())
+                .Select(_ => new WaygateInfo
                 {
                     Id = pkg.ReadString(),
                     Name = pkg.ReadString(),
@@ -218,27 +226,16 @@ namespace Waygate
                     Y = pkg.ReadSingle(),
                     Z = pkg.ReadSingle(),
                     RotY = pkg.ReadSingle(),
-                });
-            }
+                })
+                .ToList();
             ReplaceCache(all);
-
-            if (_pendingListCallback != null)
-            {
-                Action<List<WaygateInfo>> callback = _pendingListCallback;
-                _pendingListCallback = null;
-                callback(all);
-            }
+            TakePending(ref _pendingListCallback)?.Invoke(all);
         }
 
         private static void OnRenameResult(long sender, string error)
         {
-            if (_pendingRenameCallback == null)
-            {
-                return;
-            }
-            Action<string> callback = _pendingRenameCallback;
-            _pendingRenameCallback = null;
-            callback(string.IsNullOrEmpty(error) ? null : error);
+            TakePending(ref _pendingRenameCallback)?.Invoke(
+                string.IsNullOrEmpty(error) ? null : error);
         }
 
         // ---- ZDO collection ----------------------------------------------
@@ -259,27 +256,26 @@ namespace Waygate
         /// </summary>
         public static List<WaygateInfo> CollectFromZdoMan()
         {
-            var result = new List<WaygateInfo>();
             if (ZDOMan.instance == null)
             {
-                return result;
+                return new List<WaygateInfo>();
             }
 
-            int prefabHash = PrefabName.GetStableHashCode();
-            foreach (ZDO zdo in EnumerateZdos(prefabHash))
-            {
-                Vector3 pos = zdo.GetPosition();
-                result.Add(new WaygateInfo
+            return EnumerateZdos(PrefabName.GetStableHashCode())
+                .Select(zdo =>
                 {
-                    Id = IdToString(zdo.m_uid),
-                    Name = zdo.GetString(NameZdoKey, string.Empty),
-                    X = pos.x,
-                    Y = pos.y,
-                    Z = pos.z,
-                    RotY = zdo.GetRotation().eulerAngles.y,
-                });
-            }
-            return result;
+                    Vector3 pos = zdo.GetPosition();
+                    return new WaygateInfo
+                    {
+                        Id = IdToString(zdo.m_uid),
+                        Name = zdo.GetString(NameZdoKey, string.Empty),
+                        X = pos.x,
+                        Y = pos.y,
+                        Z = pos.z,
+                        RotY = zdo.GetRotation().eulerAngles.y,
+                    };
+                })
+                .ToList();
         }
 
         private static IEnumerable<ZDO> EnumerateZdos(int prefabHash)
@@ -290,16 +286,10 @@ namespace Waygate
                 "m_objectsByID",
                 BindingFlags.NonPublic | BindingFlags.Public |
                 BindingFlags.Instance);
-            if (field?.GetValue(ZDOMan.instance) is IDictionary dict)
-            {
-                foreach (DictionaryEntry entry in dict)
-                {
-                    if (entry.Value is ZDO zdo && zdo.GetPrefab() == prefabHash)
-                    {
-                        yield return zdo;
-                    }
-                }
-            }
+            return field?.GetValue(ZDOMan.instance) is IDictionary dict
+                ? dict.Values.Cast<ZDO>()
+                      .Where(zdo => zdo.GetPrefab() == prefabHash)
+                : Enumerable.Empty<ZDO>();
         }
 
         private static void ForceSend(ZDO zdo)

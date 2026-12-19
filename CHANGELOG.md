@@ -6,6 +6,12 @@ in sync when releasing.
 
 ## [Unreleased]
 
+### Changed
+
+- Style pass: LINQ throughout (`Any`/`Where`/`Select`/`OrderBy`),
+  deduplicated helpers (`ValidZdo`, `HasLocalAuthority`, `TakePending`,
+  `CloseAndShrinkMap`, `Retint`). No behaviour change.
+
 ## [0.1.0] - 2026-12-19
 
 First build. Compiled clean against Valheim 1.0.22 / Jötunn 2.30.2;

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Waygate
@@ -26,18 +27,12 @@ namespace Waygate
         // the moment the player materializes next to / inside its trigger.
         internal static float SuppressTriggerUntil;
 
-        public string GateName
-        {
-            get
-            {
-                if (_nview == null || !_nview.IsValid())
-                {
-                    return string.Empty;
-                }
-                return _nview.GetZDO().GetString(
-                    WaygateRegistry.NameZdoKey, string.Empty);
-            }
-        }
+        private ZDO ValidZdo =>
+            _nview != null && _nview.IsValid() ? _nview.GetZDO() : null;
+
+        public string GateName =>
+            ValidZdo?.GetString(WaygateRegistry.NameZdoKey, string.Empty)
+            ?? string.Empty;
 
         public WaygateInfo SelfInfo
         {
@@ -46,8 +41,8 @@ namespace Waygate
                 Vector3 pos = transform.position;
                 return new WaygateInfo
                 {
-                    Id = _nview != null && _nview.IsValid()
-                        ? WaygateRegistry.IdToString(_nview.GetZDO().m_uid)
+                    Id = ValidZdo != null
+                        ? WaygateRegistry.IdToString(ValidZdo.m_uid)
                         : string.Empty,
                     Name = GateName,
                     X = pos.x,
@@ -86,31 +81,19 @@ namespace Waygate
         private void SetActiveVisual(bool active)
         {
             _activeVisual = active;
-            foreach (ParticleSystem ps in _particles)
+            _particles.Where(ps => ps != null).ToList().ForEach(ps =>
             {
-                if (ps == null)
+                if (active && !ps.isPlaying)
                 {
-                    continue;
+                    ps.Play(true);
                 }
-                if (active)
-                {
-                    if (!ps.isPlaying)
-                    {
-                        ps.Play(true);
-                    }
-                }
-                else
+                else if (!active)
                 {
                     ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 }
-            }
-            foreach (Light light in _lights)
-            {
-                if (light != null)
-                {
-                    light.enabled = active;
-                }
-            }
+            });
+            _lights.Where(light => light != null).ToList()
+                .ForEach(light => light.enabled = active);
         }
 
         // ---- Hoverable ---------------------------------------------------
@@ -165,12 +148,12 @@ namespace Waygate
 
         public void SetText(string text)
         {
-            if (_nview == null || !_nview.IsValid())
+            if (ValidZdo == null)
             {
                 return;
             }
 
-            ZDOID id = _nview.GetZDO().m_uid;
+            ZDOID id = ValidZdo.m_uid;
             WaygateRegistry.RequestRename(id, text, error =>
             {
                 Player player = Player.m_localPlayer;
@@ -230,7 +213,7 @@ namespace Waygate
             {
                 List<WaygateInfo> destinations =
                     WaygateDestinations.For(all, source);
-                if (destinations.Count == 0)
+                if (!destinations.Any())
                 {
                     return; // only waygate: inert, no map, no message
                 }
